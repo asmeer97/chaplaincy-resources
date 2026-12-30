@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Locked</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:"Segoe UI",Calibri,Arial,sans-serif;background:linear-gradient(150deg,#22112F,#3B1E54 60%,#55306F);color:#fff}
+form{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:34px 34px 28px;width:min(400px,92vw);display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:24px}p{margin:0;color:#F3B6D0;font-size:14px}input[type=password]{font:inherit;font-size:17px;padding:12px 14px;border-radius:10px;border:0}
+button{font:inherit;font-size:16px;font-weight:700;padding:12px;border:0;border-radius:10px;background:#B0175E;color:#fff;cursor:pointer}button:disabled{opacity:.6}
+label{font-size:14px;display:flex;gap:8px;align-items:center;color:#eee}.err{color:#FFB4B4;min-height:18px}</style></head><body>
+<form id="f" hidden><h1>Locked</h1><p>Enter the password to open this page.</p>
+<input id="pw" type="password" autocomplete="current-password" aria-label="Password" autofocus>
+<label><input id="rem" type="checkbox"> Remember on this computer</label>
+<button id="go">Open</button><div class="err" id="err" role="alert"></div></form>
+<script>var LK_SALT=Uint8Array.from(atob('fsvzx8mI2Lzr5Dpl3g+qdg=='),c=>c.charCodeAt(0));var LK_ITER=600000;
+async function lkKeyFrom(pw){const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt:LK_SALT,iterations:LK_ITER,hash:'SHA-256'},b,{name:'AES-GCM',length:256},true,['decrypt'])}
+async function lkSave(k,remember){const r=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('raw',k))));sessionStorage.setItem('mk',r);if(remember)localStorage.setItem('mk',r)}
+async function lkStored(){const r=sessionStorage.getItem('mk')||localStorage.getItem('mk');if(!r)return null;
+ return crypto.subtle.importKey('raw',Uint8Array.from(atob(r),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt'])}
+async function lkGet(url,k){const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw new Error('missing');const d=new Uint8Array(await r.arrayBuffer());
+ return crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},k,d.slice(12))}
+function lkForget(){sessionStorage.removeItem('mk');localStorage.removeItem('mk');location.reload()}
+var LK_BLOB='../../v/b87597017b963d4eb197c4c8.bin';
+async function lkOpen(k){const buf=await lkGet(LK_BLOB,k);const t=new TextDecoder().decode(buf);document.open();document.write(t);document.close()}
+(async()=>{const k=await lkStored();if(k){try{await lkOpen(k);return}catch(e){sessionStorage.removeItem('mk');localStorage.removeItem('mk')}}
+ const f=document.getElementById('f');f.hidden=false;document.getElementById('pw').focus();
+ f.onsubmit=async e=>{e.preventDefault();const b=document.getElementById('go'),er=document.getElementById('err');b.disabled=true;b.textContent='Opening…';er.textContent='';
+  try{const k=await lkKeyFrom(document.getElementById('pw').value);await lkGet(LK_BLOB,k);await lkSave(k,document.getElementById('rem').checked);await lkOpen(k)}
+  catch(x){er.textContent='That password is not right.';b.disabled=false;b.textContent='Open'}}})()
+</script></body></html>
